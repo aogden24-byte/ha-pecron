@@ -122,7 +122,7 @@
       },
       "devices": {
         "title": "Station addresses and keys",
-        "description": "For each station (host_<id>): an optional fixed IP for Wi-Fi; leave blank to find it automatically. Optional local key (key_<id>): only needed if the key cannot be fetched from the cloud, e.g. one copied from another local tool. Stations: {devices}"
+        "description": "For each station (host_[id]): an optional fixed IP for Wi-Fi; leave blank to find it automatically. Optional local key (key_[id]): only needed if the key cannot be fetched from the cloud, e.g. one copied from another local tool. Stations: {devices}"
       }
     },
     "error": {
