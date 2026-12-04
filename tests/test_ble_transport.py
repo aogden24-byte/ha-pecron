@@ -2,7 +2,7 @@
 
 import sys
 import types
-from unittest.mock import MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
@@ -10,7 +10,14 @@ from custom_components.pecron import ttlv
 from custom_components.pecron.transport.ble import CCCD_INDICATE, BleTransport, matches_device
 from custom_components.pecron.tsl_map import TslMap
 
-from .test_local_transport import AUTH_B64, AUTH_KEY, RANDOM, RAW_TSL, fast_timeouts, sample_report  # noqa: F401
+from .test_local_transport import (  # noqa: F401
+    AUTH_B64,
+    AUTH_KEY,
+    RANDOM,
+    RAW_TSL,
+    fast_timeouts,
+    sample_report,
+)
 
 
 def test_matches_device_by_name_or_manufacturer_data() -> None:
@@ -74,6 +81,10 @@ def fake_bluetooth():
     module = types.ModuleType("homeassistant.components.bluetooth")
     module.async_ble_device_from_address = MagicMock(return_value=object())
     module.async_discovered_service_info = MagicMock(return_value=[])
+    # Not advertising by default: the wait-for-advertisement times out.
+    module.async_process_advertisements = AsyncMock(side_effect=TimeoutError)
+    module.BluetoothScanningMode = MagicMock()
+    module.BluetoothServiceInfoBleak = object
     with patch.dict(sys.modules, {"homeassistant.components.bluetooth": module}):
         import homeassistant.components as components
 
@@ -112,9 +123,41 @@ async def test_ble_session_read_write_and_persistence(fake_bluetooth, fast_timeo
 
 
 @pytest.mark.asyncio
-async def test_ble_unseen_station_fails_fast(fake_bluetooth) -> None:
+async def test_ble_unseen_station_waits_then_fails(fake_bluetooth) -> None:
     from custom_components.pecron.transport import TransportError
 
     transport = BleTransport(MagicMock(), None, "F8D8117CB639", AUTH_B64, TslMap(RAW_TSL))
     with pytest.raises(TransportError, match="not seen over Bluetooth"):
         await transport.read()
+    # It waited for an advertisement rather than failing on the first miss.
+    assert fake_bluetooth.async_process_advertisements.await_count == 1
+
+
+@pytest.mark.asyncio
+async def test_ble_connects_on_late_advertisement(fake_bluetooth, fast_timeouts) -> None:  # noqa: F811
+    """A station that is not visible at first, then advertises, still connects.
+
+    This is the Home-Assistant-restart case: adapters and ESPHome proxies have
+    not re-reported yet when the first poll runs.
+    """
+    station = FakeGattStation()
+    info = MagicMock(address="AA:BB:CC:DD:EE:FF", name="QUEC_BLE_B639", manufacturer_data={})
+    fake_bluetooth.async_process_advertisements = AsyncMock(return_value=info)
+
+    async def establish(cls, device, name, disconnected_callback=None, max_attempts=2):
+        return station
+
+    # Stub bleak_retry_connector so the unit test never imports the real BlueZ
+    # backend (which fails to import under dbus_fast on some toolchains).
+    brc = types.ModuleType("bleak_retry_connector")
+    brc.establish_connection = establish
+    brc.BleakClientWithServiceCache = MagicMock()
+
+    with patch.dict(sys.modules, {"bleak_retry_connector": brc}):
+        transport = BleTransport(MagicMock(), None, "F8D8117CB639", AUTH_B64, TslMap(RAW_TSL))
+        values = await transport.read()
+        await transport.close()
+
+    assert values["battery_percentage"] == 78
+    assert transport.address == "AA:BB:CC:DD:EE:FF"  # learned from the advertisement
+    assert fake_bluetooth.async_process_advertisements.await_count == 1
