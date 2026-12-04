@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from typing import TYPE_CHECKING
 
@@ -11,6 +12,7 @@ from .local import LocalSession
 
 if TYPE_CHECKING:
     from bleak import BleakClient
+    from bleak.backends.device import BLEDevice
     from homeassistant.core import HomeAssistant
 
 _LOGGER = logging.getLogger(__name__)
@@ -20,6 +22,10 @@ CCCD_UUID = "00002902-0000-1000-8000-00805f9b34fb"
 NAME_PREFIX = "QUEC_BLE"
 QUECTEL_MANUFACTURER_ID = 0x5551
 CCCD_INDICATE = b"\x02\x00"
+# After a Home Assistant restart the adapters and ESPHome proxies have not
+# re-reported yet, so the station is briefly invisible. Wait this long for its
+# next advertisement before giving up, rather than failing the poll at once.
+ADV_WAIT = 20.0
 
 
 def matches_device(name: str | None, manufacturer_data: dict[int, bytes], device_key: str) -> bool:
@@ -74,18 +80,50 @@ class BleTransport(LocalSession):
     def _link_open(self) -> bool:
         return self._client is not None and self._client.is_connected
 
-    async def _open(self) -> None:
+    def _current_device(self) -> BLEDevice | None:
+        """The station's BLE device if it is advertising right now."""
         from homeassistant.components import bluetooth
 
         if not self.address:
             self.address = find_address(self.hass, self.device_key)
         if not self.address:
-            raise TransportError("station not seen over Bluetooth (no adapter or proxy in range)")
-        ble_device = bluetooth.async_ble_device_from_address(
-            self.hass, self.address, connectable=True
-        )
+            return None
+        return bluetooth.async_ble_device_from_address(self.hass, self.address, connectable=True)
+
+    async def _wait_for_device(self, timeout: float) -> BLEDevice | None:
+        """Wait up to ``timeout`` s for the station's next advertisement.
+
+        Right after a Home Assistant restart the local adapter and any ESPHome
+        proxies have not re-reported yet, so an immediate connect fails and the
+        config entry flaps. Waiting for the next advertisement lets the first
+        poll succeed instead. Returns ``None`` if nothing arrives in time.
+        """
+        from homeassistant.components import bluetooth
+
+        def _match(info: bluetooth.BluetoothServiceInfoBleak) -> bool:
+            return matches_device(info.name, info.manufacturer_data, self.device_key)
+
+        try:
+            info = await bluetooth.async_process_advertisements(
+                self.hass,
+                _match,
+                {"connectable": True},
+                bluetooth.BluetoothScanningMode.ACTIVE,
+                int(timeout),
+            )
+        except (TimeoutError, asyncio.TimeoutError):
+            return None
+        self.address = info.address
+        return bluetooth.async_ble_device_from_address(self.hass, info.address, connectable=True)
+
+    async def _open(self) -> None:
+        ble_device = self._current_device()
         if ble_device is None:
-            raise TransportError(f"{self.address} not currently reachable over Bluetooth")
+            ble_device = await self._wait_for_device(ADV_WAIT)
+        if ble_device is None:
+            if self.address:
+                raise TransportError(f"{self.address} not currently reachable over Bluetooth")
+            raise TransportError("station not seen over Bluetooth (no adapter or proxy in range)")
         from bleak.exc import BleakError
         from bleak_retry_connector import BleakClientWithServiceCache, establish_connection
 
