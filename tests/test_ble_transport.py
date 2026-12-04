@@ -6,9 +6,9 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from custom_components.pecron import ttlv
-from custom_components.pecron.transport.ble import CCCD_INDICATE, BleTransport, matches_device
-from custom_components.pecron.tsl_map import TslMap
+from custom_components.pecron_plus import ttlv
+from custom_components.pecron_plus.transport.ble import CCCD_INDICATE, BleTransport, matches_device
+from custom_components.pecron_plus.tsl_map import TslMap
 
 from .test_local_transport import (  # noqa: F401
     AUTH_B64,
@@ -124,7 +124,7 @@ async def test_ble_session_read_write_and_persistence(fake_bluetooth, fast_timeo
 
 @pytest.mark.asyncio
 async def test_ble_unseen_station_waits_then_fails(fake_bluetooth) -> None:
-    from custom_components.pecron.transport import TransportError
+    from custom_components.pecron_plus.transport import TransportError
 
     transport = BleTransport(MagicMock(), None, "F8D8117CB639", AUTH_B64, TslMap(RAW_TSL))
     with pytest.raises(TransportError, match="not seen over Bluetooth"):

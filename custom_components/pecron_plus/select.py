@@ -297,7 +297,7 @@ class PecronSelect(CoordinatorEntity, SelectEntity):
 
         for delay in (5, 15):
             self.hass.async_create_background_task(
-                delayed_refresh(delay), f"pecron_refresh_{self._attr_unique_id}_{delay}"
+                delayed_refresh(delay), f"{DOMAIN}_refresh_{self._attr_unique_id}_{delay}"
             )
 
     @callback

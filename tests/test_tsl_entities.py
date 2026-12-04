@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock, MagicMock
 import pytest
 from unofficial_pecron_api.models import TslProperty
 
-from custom_components.pecron.tsl_entities import (
+from custom_components.pecron_plus.tsl_entities import (
     MeasurementSensor,
     SettingNumber,
     SettingSelect,

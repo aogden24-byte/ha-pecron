@@ -1,6 +1,6 @@
 """Tests for const module."""
 
-from custom_components.pecron.const import (
+from custom_components.pecron_plus.const import (
     CONF_EMAIL,
     CONF_PASSWORD,
     CONF_REFRESH_INTERVAL,
@@ -14,7 +14,7 @@ from custom_components.pecron.const import (
 
 def test_domain() -> None:
     """Test domain constant."""
-    assert DOMAIN == "pecron"
+    assert DOMAIN == "pecron_plus"
 
 
 def test_config_keys() -> None:

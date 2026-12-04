@@ -51,13 +51,13 @@ Replace `~/.homeassistant` with your Home Assistant config path.
 #### Step 4: Copy Integration Files
 
 ```bash
-cp -r /tmp/ha-pecron/custom_components/pecron ~/.homeassistant/custom_components/
+cp -r /tmp/ha-pecron/custom_components/pecron_plus ~/.homeassistant/custom_components/
 ```
 
 Verify the files are in place:
 
 ```bash
-ls -la ~/.homeassistant/custom_components/pecron/
+ls -la ~/.homeassistant/custom_components/pecron_plus/
 ```
 
 You should see:
@@ -75,10 +75,10 @@ Ensure the files are readable by the Home Assistant process:
 
 ```bash
 # If running as a specific user (e.g., homeassistant)
-sudo chown -R homeassistant:homeassistant ~/.homeassistant/custom_components/pecron
+sudo chown -R homeassistant:homeassistant ~/.homeassistant/custom_components/pecron_plus
 
 # Set proper permissions
-chmod -R 755 ~/.homeassistant/custom_components/pecron
+chmod -R 755 ~/.homeassistant/custom_components/pecron_plus
 ```
 
 #### Step 6: Restart Home Assistant
@@ -111,7 +111,7 @@ sudo systemctl restart homeassistant
 **Problem**: "Pecron" option doesn't show in the integration creation dialog
 
 **Solutions**:
-1. Verify files are in `custom_components/pecron/` with correct names
+1. Verify files are in `custom_components/pecron_plus/` with correct names
 2. Check file permissions (should be readable by Home Assistant process)
 3. Clear browser cache (Ctrl+Shift+Delete) and refresh
 4. Check Home Assistant logs for errors:
@@ -157,12 +157,12 @@ sudo systemctl restart homeassistant
 **Solutions**:
 1. Verify the pecron folder is readable:
    ```bash
-   ls -la ~/.homeassistant/custom_components/pecron/
+   ls -la ~/.homeassistant/custom_components/pecron_plus/
    ```
 2. Fix permissions if needed:
    ```bash
-   sudo chown -R homeassistant:homeassistant ~/.homeassistant/custom_components/pecron
-   chmod -R 755 ~/.homeassistant/custom_components/pecron
+   sudo chown -R homeassistant:homeassistant ~/.homeassistant/custom_components/pecron_plus
+   chmod -R 755 ~/.homeassistant/custom_components/pecron_plus
    ```
 3. Restart Home Assistant
 
@@ -180,7 +180,7 @@ sudo systemctl restart homeassistant
    - Settings → Devices & Services → find Pecron → delete
 2. Delete the folder:
    ```bash
-   rm -rf ~/.homeassistant/custom_components/pecron
+   rm -rf ~/.homeassistant/custom_components/pecron_plus
    ```
 3. Restart Home Assistant
 

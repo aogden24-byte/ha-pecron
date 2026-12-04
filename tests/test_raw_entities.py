@@ -3,7 +3,7 @@
 from types import SimpleNamespace
 from unittest.mock import MagicMock
 
-from custom_components.pecron.raw_entities import RawFieldSensor, flatten, raw_sensor_tracker
+from custom_components.pecron_plus.raw_entities import RawFieldSensor, flatten, raw_sensor_tracker
 
 
 def test_flatten_structs_and_arrays() -> None:

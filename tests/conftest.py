@@ -39,7 +39,7 @@ def mock_device() -> MagicMock:
 @pytest.fixture(autouse=True)
 def _no_mqtt_network(monkeypatch):
     """Never let the cloud push stream reach the real broker in tests."""
-    from custom_components.pecron.transport import cloud_stream
+    from custom_components.pecron_plus.transport import cloud_stream
 
     monkeypatch.setattr(cloud_stream.CloudStream, "start", lambda self: None)
     monkeypatch.setattr(cloud_stream.CloudStream, "stop", lambda self: None)

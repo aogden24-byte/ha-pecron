@@ -4,7 +4,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from custom_components.pecron.transport.cloud import CloudAccount, is_auth_error
+from custom_components.pecron_plus.transport.cloud import CloudAccount, is_auth_error
 
 
 @pytest.mark.parametrize(
@@ -39,7 +39,7 @@ def test_auth_error_triggers_relogin_and_retry() -> None:
     second.get_device_properties.return_value = "props"
     second.get_devices.return_value = []
     account.api = first
-    with patch("custom_components.pecron.transport.cloud.PecronAPI", return_value=second):
+    with patch("custom_components.pecron_plus.transport.cloud.PecronAPI", return_value=second):
         assert account._run("get_device_properties", "dev") == "props"
     assert account.api is second
     second.login.assert_called_once_with("a@b.c", "pw")
@@ -51,7 +51,7 @@ def test_auth_error_twice_raises() -> None:
     api.get_device_properties.side_effect = Exception("401 Unauthorized")
     api.get_devices.return_value = []
     account.api = api
-    with patch("custom_components.pecron.transport.cloud.PecronAPI", return_value=api):
+    with patch("custom_components.pecron_plus.transport.cloud.PecronAPI", return_value=api):
         with pytest.raises(Exception, match="401"):
             account._run("get_device_properties", "dev")
 

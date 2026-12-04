@@ -1,4 +1,4 @@
-# Pecron Home Assistant Integration
+# Pecron Plus Home Assistant Integration
 
 A Home Assistant community integration for Pecron portable power stations. Monitor and control your devices with real-time data and automation capabilities.
 
@@ -8,7 +8,7 @@ A Home Assistant community integration for Pecron portable power stations. Monit
 - **Real-time Monitoring** - Battery percentage, voltage, current, temperature, input/output power, and device status
 - **Multi-device Support** - Manage multiple Pecron stations from one account
 - **Smart Entity Discovery** - Automatically creates only the entities your device supports
-- **Advanced Control Service** - `pecron.set_property` for controlling any writable device property
+- **Advanced Control Service** - `pecron_plus.set_property` for controlling any writable device property
 - **Local first** - Bluetooth and Wi-Fi with automatic failover to the cloud, in the order you choose
 - **Configurable Poll Rates** - Local (from 5 s) and cloud (from 60 s) set separately
 - **Multi-region Support** - US, EU, and CN regions
@@ -61,7 +61,7 @@ other Pecron integrations) against the same station.
 
 ```bash
 git clone https://github.com/aogden24-byte/ha-pecron.git
-cp -r ha-pecron/custom_components/pecron ~/.homeassistant/custom_components/
+cp -r ha-pecron/custom_components/pecron_plus ~/.homeassistant/custom_components/
 # Restart Home Assistant
 ```
 
@@ -108,7 +108,7 @@ The integration creates the following entities for each device:
 
 ## Services
 
-### `pecron.set_property`
+### `pecron_plus.set_property`
 
 Advanced service for controlling any writable device property.
 
@@ -119,7 +119,7 @@ Advanced service for controlling any writable device property.
 
 **Example:**
 ```yaml
-service: pecron.set_property
+service: pecron_plus.set_property
 data:
   device_id: 1234567890abcdef
   property_code: "ac_switch"

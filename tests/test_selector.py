@@ -5,10 +5,10 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from custom_components.pecron import coordinator as coord
-from custom_components.pecron.const import LINK_FAIL_LIMIT, LINK_PROBE_BACKOFF_START
-from custom_components.pecron.coordinator import DeviceLink, configured_priorities
-from custom_components.pecron.transport import Transport, TransportError
+from custom_components.pecron_plus import coordinator as coord
+from custom_components.pecron_plus.const import LINK_FAIL_LIMIT, LINK_PROBE_BACKOFF_START
+from custom_components.pecron_plus.coordinator import DeviceLink, configured_priorities
+from custom_components.pecron_plus.transport import Transport, TransportError
 
 
 class FakeTransport(Transport):

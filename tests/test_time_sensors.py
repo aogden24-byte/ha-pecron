@@ -3,8 +3,8 @@
 from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 
-from custom_components.pecron.sensor import PECRON_SENSORS, PecronSensor
-from custom_components.pecron.const import DOMAIN
+from custom_components.pecron_plus.sensor import PECRON_SENSORS, PecronSensor
+from custom_components.pecron_plus.const import DOMAIN
 
 
 @pytest.fixture

@@ -2,7 +2,7 @@
 
 import pytest
 
-from custom_components.pecron import ttlv
+from custom_components.pecron_plus import ttlv
 
 
 def test_frame_roundtrip_with_stuffing() -> None:

@@ -6,8 +6,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 import pytest
 from unofficial_pecron_api.models import Device
 
-from custom_components.pecron.const import CONF_DEVICE_CACHE
-from custom_components.pecron.coordinator import PecronDataUpdateCoordinator
+from custom_components.pecron_plus.const import CONF_DEVICE_CACHE
+from custom_components.pecron_plus.coordinator import PecronDataUpdateCoordinator
 
 from .test_local_transport import AUTH_B64, RAW_TSL, FakeStation, fast_timeouts  # noqa: F401
 
@@ -73,7 +73,7 @@ async def test_cloud_only_bootstrap_caches_tsl_but_not_key() -> None:
     api = fake_api(
         [{"resourceCode": "battery_percentage", "resourceValce": "74", "dataType": "INT"}]
     )
-    with patch("custom_components.pecron.transport.cloud.PecronAPI", return_value=api):
+    with patch("custom_components.pecron_plus.transport.cloud.PecronAPI", return_value=api):
         coordinator = build(hass, entry)
         data = await coordinator._async_update_data()
     assert data["F8D8117CB639"]["properties"].battery_percentage == 74
@@ -88,7 +88,7 @@ async def test_cloud_only_bootstrap_caches_tsl_but_not_key() -> None:
 async def test_tcp_first_with_cloud_fallback(fast_timeouts, monkeypatch) -> None:  # noqa: F811
     station = FakeStation()
     port = await station.start()
-    from custom_components.pecron.transport import tcp
+    from custom_components.pecron_plus.transport import tcp
 
     monkeypatch.setattr(tcp, "TCP_PORT", port)
     hass = make_hass()
@@ -104,7 +104,7 @@ async def test_tcp_first_with_cloud_fallback(fast_timeouts, monkeypatch) -> None
         [{"resourceCode": "battery_percentage", "resourceValce": "70", "dataType": "INT"}]
     )
     try:
-        with patch("custom_components.pecron.transport.cloud.PecronAPI", return_value=api):
+        with patch("custom_components.pecron_plus.transport.cloud.PecronAPI", return_value=api):
             coordinator = build(hass, entry)
             data = await coordinator._async_update_data()
             assert data["F8D8117CB639"]["transport"] == "tcp"
@@ -125,7 +125,7 @@ async def test_tcp_first_with_cloud_fallback(fast_timeouts, monkeypatch) -> None
 async def test_offline_start_from_cache(fast_timeouts, monkeypatch) -> None:  # noqa: F811
     station = FakeStation()
     port = await station.start()
-    from custom_components.pecron.transport import tcp
+    from custom_components.pecron_plus.transport import tcp
 
     monkeypatch.setattr(tcp, "TCP_PORT", port)
     cache = {
@@ -146,7 +146,7 @@ async def test_offline_start_from_cache(fast_timeouts, monkeypatch) -> None:  # 
     broken = MagicMock()
     broken.login.side_effect = OSError("no internet")
     try:
-        with patch("custom_components.pecron.transport.cloud.PecronAPI", return_value=broken):
+        with patch("custom_components.pecron_plus.transport.cloud.PecronAPI", return_value=broken):
             coordinator = build(hass, entry)
             data = await coordinator._async_update_data()
             await coordinator.links["F8D8117CB639"].close()
@@ -176,7 +176,7 @@ async def test_missing_key_keeps_link_visible_and_uses_cloud() -> None:
         raise PecronAPIError("unsupported", code=5000)
 
     api._request.side_effect = request
-    with patch("custom_components.pecron.transport.cloud.PecronAPI", return_value=api):
+    with patch("custom_components.pecron_plus.transport.cloud.PecronAPI", return_value=api):
         coordinator = build(hass, entry)
         data = await coordinator._async_update_data()
     link = coordinator.links["F8D8117CB639"]
@@ -201,7 +201,7 @@ async def test_push_stream_updates_entities_without_rest_calls() -> None:
     api = fake_api(
         [{"resourceCode": "battery_percentage", "resourceValce": "74", "dataType": "INT"}]
     )
-    with patch("custom_components.pecron.transport.cloud.PecronAPI", return_value=api):
+    with patch("custom_components.pecron_plus.transport.cloud.PecronAPI", return_value=api):
         coordinator = build(hass, entry)
         coordinator.async_update_listeners = MagicMock()
         await coordinator._async_update_data()
@@ -219,8 +219,8 @@ async def test_push_stream_updates_entities_without_rest_calls() -> None:
 
 @pytest.mark.asyncio
 async def test_link_keeps_properties_a_later_transport_omits() -> None:
-    from custom_components.pecron.coordinator import DeviceLink
-    from custom_components.pecron.transport import Transport
+    from custom_components.pecron_plus.coordinator import DeviceLink
+    from custom_components.pecron_plus.transport import Transport
 
     class Fixed(Transport):
         def __init__(self, name, values):

@@ -4,7 +4,7 @@ import base64
 import json
 from types import SimpleNamespace
 
-from custom_components.pecron.transport.cloud_stream import (
+from custom_components.pecron_plus.transport.cloud_stream import (
     CloudStream,
     channel_id,
     coerce_kv,
