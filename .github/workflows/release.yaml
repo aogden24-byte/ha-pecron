@@ -36,7 +36,7 @@ jobs:
       - name: Validate manifest version
         run: |
           VERSION=${{ steps.version.outputs.version }}
-          MANIFEST_VERSION=$(python -c "import json; print(json.load(open('custom_components/pecron/manifest.json')).get('version', ''))")
+          MANIFEST_VERSION=$(python -c "import json; print(json.load(open('custom_components/pecron_plus/manifest.json')).get('version', ''))")
           
           if [ "$VERSION" != "$MANIFEST_VERSION" ]; then
             echo "Version mismatch!"

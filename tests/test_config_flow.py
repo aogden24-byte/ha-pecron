@@ -6,12 +6,12 @@ import pytest
 import requests
 from unofficial_pecron_api.exceptions import AuthenticationError
 
-from custom_components.pecron.config_flow import (
+from custom_components.pecron_plus.config_flow import (
     PecronAuthError,
     PecronConfigFlow,
     PecronConnectionError,
 )
-from custom_components.pecron.const import (
+from custom_components.pecron_plus.const import (
     DEFAULT_REGION,
     DOMAIN,
 )
@@ -28,14 +28,14 @@ async def test_config_flow_user_step(mock_hass: object) -> None:
     """Test user config flow step."""
     # This is a placeholder for full config flow tests
     # They would require mocking the config_flow.ConfigFlow class
-    assert DOMAIN == "pecron"
+    assert DOMAIN == "pecron_plus"
     assert DEFAULT_REGION == "US"
 
 
 def test_config_flow_imports() -> None:
     """Test that config flow module imports successfully."""
     try:
-        from custom_components.pecron import config_flow
+        from custom_components.pecron_plus import config_flow
 
         assert config_flow is not None
     except ImportError:
@@ -47,7 +47,7 @@ class TestValidatePecronCredentials:
 
     def test_authentication_error_raises_auth_error(self) -> None:
         """A rejected login (bad password OR wrong region) maps to invalid_auth."""
-        with patch("custom_components.pecron.config_flow.PecronAPI") as mock_api_class:
+        with patch("custom_components.pecron_plus.config_flow.PecronAPI") as mock_api_class:
             api = MagicMock()
             api.login.side_effect = AuthenticationError("signature invalid", code=5001)
             mock_api_class.return_value = api
@@ -57,7 +57,7 @@ class TestValidatePecronCredentials:
 
     def test_network_error_raises_connection_error(self) -> None:
         """A genuine network failure maps to cannot_connect."""
-        with patch("custom_components.pecron.config_flow.PecronAPI") as mock_api_class:
+        with patch("custom_components.pecron_plus.config_flow.PecronAPI") as mock_api_class:
             api = MagicMock()
             api.login.side_effect = requests.exceptions.ConnectionError("DNS failure")
             mock_api_class.return_value = api
@@ -67,7 +67,7 @@ class TestValidatePecronCredentials:
 
     def test_no_devices_raises_auth_error(self) -> None:
         """An account with no bound devices is treated as an auth-level problem."""
-        with patch("custom_components.pecron.config_flow.PecronAPI") as mock_api_class:
+        with patch("custom_components.pecron_plus.config_flow.PecronAPI") as mock_api_class:
             api = MagicMock()
             api.login.return_value = None
             api.get_devices.return_value = []
@@ -78,7 +78,7 @@ class TestValidatePecronCredentials:
 
     def test_successful_login_does_not_raise(self) -> None:
         """A successful login with devices present raises nothing."""
-        with patch("custom_components.pecron.config_flow.PecronAPI") as mock_api_class:
+        with patch("custom_components.pecron_plus.config_flow.PecronAPI") as mock_api_class:
             api = MagicMock()
             api.login.return_value = None
             api.get_devices.return_value = [MagicMock()]

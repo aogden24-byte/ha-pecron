@@ -5,10 +5,10 @@ import base64
 
 import pytest
 
-from custom_components.pecron import ttlv
-from custom_components.pecron.transport import TransportError
-from custom_components.pecron.transport.tcp import TcpTransport, discover_host
-from custom_components.pecron.tsl_map import TslMap, from_tsl_info, to_tsl_info
+from custom_components.pecron_plus import ttlv
+from custom_components.pecron_plus.transport import TransportError
+from custom_components.pecron_plus.transport.tcp import TcpTransport, discover_host
+from custom_components.pecron_plus.tsl_map import TslMap, from_tsl_info, to_tsl_info
 
 AUTH_KEY = bytes(range(16))
 AUTH_B64 = base64.b64encode(AUTH_KEY).decode()
@@ -187,7 +187,7 @@ class FakeStation:
 
 @pytest.fixture
 def fast_timeouts(monkeypatch):
-    from custom_components.pecron.transport import local
+    from custom_components.pecron_plus.transport import local
 
     monkeypatch.setattr(local, "REPORT_GAP_TIMEOUT", 0.2)
     monkeypatch.setattr(local, "FIRST_REPORT_TIMEOUT", 1.0)
@@ -195,7 +195,7 @@ def fast_timeouts(monkeypatch):
 
 
 async def _transport(port: int, key_b64: str = AUTH_B64) -> TcpTransport:
-    from custom_components.pecron.transport import tcp
+    from custom_components.pecron_plus.transport import tcp
 
     tcp.TCP_PORT = port
     return TcpTransport("127.0.0.1", "F8D8117CB639", key_b64, TslMap(RAW_TSL))
@@ -248,7 +248,7 @@ async def test_tcp_wrong_key_is_rejected(fast_timeouts) -> None:
 async def test_discovery_finds_station_by_auth_key(monkeypatch) -> None:
     station = FakeStation()
     port = await station.start()
-    from custom_components.pecron.transport import tcp
+    from custom_components.pecron_plus.transport import tcp
 
     monkeypatch.setattr(tcp, "TCP_PORT", port)
     try:
@@ -281,7 +281,7 @@ async def test_tcp_read_accepts_data_in_ack_reply(fast_timeouts) -> None:
 async def test_tcp_read_starts_new_session_when_station_answers_once(
     fast_timeouts, monkeypatch
 ) -> None:
-    from custom_components.pecron.transport import local
+    from custom_components.pecron_plus.transport import local
 
     monkeypatch.setattr(local, "PUSH_GRACE", 0.0)  # no recent data to fall back on
     station = FakeStation(close_after_reply=False)

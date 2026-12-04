@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.11.0
+
+### Changed
+- **Breaking — integration domain renamed from `pecron` to `pecron_plus`.** The display name is now "Pecron Plus", to avoid a collision with the existing `jsight/ha-pecron` integration, which already owns the `pecron` domain and brand. Entities are keyed by domain, so this is a breaking change: remove the old Pecron integration and add "Pecron Plus" fresh. Entity IDs and the `pecron.set_property` service become `pecron_plus.*`; automations and dashboards that reference the old IDs must be repointed.
+
 ## 0.8.0
 
 - Cloud push stream (as pecron-monitor): MQTT over WebSocket to the Quectel broker, subscribed to each station's `bus_` topic. Live values with no API quota; REST is only used when the stream goes quiet.

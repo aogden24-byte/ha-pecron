@@ -4,8 +4,8 @@ from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
-from custom_components.pecron import async_setup_entry, async_unload_entry
-from custom_components.pecron.const import DOMAIN
+from custom_components.pecron_plus import async_setup_entry, async_unload_entry
+from custom_components.pecron_plus.const import DOMAIN
 
 
 @pytest.fixture
@@ -46,4 +46,4 @@ async def test_async_unload_entry_imports() -> None:
 
 def test_domain_exists() -> None:
     """Test that domain constant is available."""
-    assert DOMAIN == "pecron"
+    assert DOMAIN == "pecron_plus"

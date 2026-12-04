@@ -12,8 +12,8 @@ from homeassistant.const import (
     UnitOfTemperature,
 )
 
-from custom_components.pecron.const import DOMAIN
-from custom_components.pecron.sensor import PECRON_SENSORS, PecronSensor, async_setup_entry
+from custom_components.pecron_plus.const import DOMAIN
+from custom_components.pecron_plus.sensor import PECRON_SENSORS, PecronSensor, async_setup_entry
 
 
 def _sensor_description(key: str):

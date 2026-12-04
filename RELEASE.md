@@ -7,13 +7,13 @@ This document describes how to create and publish a new release.
 - All changes merged to `main` branch
 - All CI checks passing
 - CHANGELOG.md updated with release notes
-- Version bumped in `custom_components/pecron/manifest.json`
+- Version bumped in `custom_components/pecron_plus/manifest.json`
 
 ## Release Steps
 
 ### 1. Update Version
 
-Update the version in `custom_components/pecron/manifest.json`:
+Update the version in `custom_components/pecron_plus/manifest.json`:
 
 ```json
 {
@@ -44,7 +44,7 @@ Follow [Keep a Changelog](https://keepachangelog.com/) format.
 ### 3. Commit Changes
 
 ```bash
-git add custom_components/pecron/manifest.json CHANGELOG.md
+git add custom_components/pecron_plus/manifest.json CHANGELOG.md
 git commit -m "Bump version to 0.2.0"
 git push
 ```

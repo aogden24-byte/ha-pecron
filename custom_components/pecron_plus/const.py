@@ -2,7 +2,7 @@
 
 from typing import Final
 
-DOMAIN: Final = "pecron"
+DOMAIN: Final = "pecron_plus"
 
 # Configuration
 CONF_EMAIL: Final = "email"
