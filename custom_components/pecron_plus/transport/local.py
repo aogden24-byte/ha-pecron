@@ -174,9 +174,22 @@ class LocalSession(Transport):
             # Only treat the payload as plain TTLV when it is not ciphertext.
             candidate = plain if plain is not None else frame.payload
             try:
-                fields.extend(ttlv.parse_fields(candidate))
+                parsed = ttlv.parse_fields(candidate)
             except (ttlv.TtlvError, ValueError, IndexError) as err:
                 _LOGGER.debug("%s: unparsable 0x%04x: %s", self.name, frame.cmd, err)
+                continue
+            _LOGGER.debug(
+                "%s: frame 0x%04x cipher=%d plain=%d fields=%s",
+                self.name,
+                frame.cmd,
+                len(frame.payload),
+                len(candidate),
+                [
+                    (f.fid, f.kind, len(f.value) if f.kind == "BYTES" else f.value)
+                    for f in parsed
+                ],
+            )
+            fields.extend(parsed)
         return fields
 
     async def _request_fast_reports(self, iv: bytes) -> None:
@@ -213,7 +226,6 @@ class LocalSession(Transport):
                 # clears the session IV; keep this session's IV for decoding.
                 iv = self._iv
                 assert iv is not None
-                await self._request_fast_reports(iv)
                 frames = await self._collect_reply()
                 fields = self._decode_reports(frames, iv)
                 loop = asyncio.get_running_loop()
@@ -236,7 +248,6 @@ class LocalSession(Transport):
                     await self._ensure_session()
                     iv = self._iv
                     assert iv is not None
-                    await self._request_fast_reports(iv)
                     retry = await self._collect_reply()
                     frames += retry
                     fields = self._decode_reports(retry, iv)
