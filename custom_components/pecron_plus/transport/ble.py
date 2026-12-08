@@ -136,7 +136,18 @@ class BleTransport(LocalSession):
                 max_attempts=2,
             )
             self._client = client
-            await client.start_notify(CHAR_UUID, lambda _h, data: self._on_bytes(bytes(data)))
+
+            def _rx(_handle: int, data: bytearray) -> None:
+                self._on_bytes(bytes(data))
+
+            # Firmware 2.1.0 sends the full status only to a client subscribed
+            # for indications; ask the backend to subscribe indicate directly.
+            # bleak-esphome/aioesphomeapi may not plumb the flag, so fall back.
+            try:
+                await client.start_notify(CHAR_UUID, _rx, force_indicate=True)
+            except TypeError:
+                _LOGGER.debug("start_notify: force_indicate unsupported; using default")
+                await client.start_notify(CHAR_UUID, _rx)
             await self._force_indications(client)
         except (BleakError, TimeoutError, OSError) as err:
             await self._close_link()
