@@ -226,6 +226,7 @@ class LocalSession(Transport):
                 # clears the session IV; keep this session's IV for decoding.
                 iv = self._iv
                 assert iv is not None
+                await self._request_fast_reports(iv)
                 frames = await self._collect_reply()
                 fields = self._decode_reports(frames, iv)
                 loop = asyncio.get_running_loop()
@@ -248,6 +249,7 @@ class LocalSession(Transport):
                     await self._ensure_session()
                     iv = self._iv
                     assert iv is not None
+                    await self._request_fast_reports(iv)
                     retry = await self._collect_reply()
                     frames += retry
                     fields = self._decode_reports(retry, iv)
@@ -266,6 +268,7 @@ class LocalSession(Transport):
                     f"no data fields in the reply (received: {seen}; login reply: {self._login_reply})"
                 )
             values = self._tsl.decode(fields)
+            _LOGGER.debug("%s: decoded values %s", self.name, values)
             if not values:
                 raise TransportError("reply contained no known properties")
             # Replies and pushed reports can be partial; keep the full picture.
