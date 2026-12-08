@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.11.2] - 2026-12-08
+
+### Fixed
+- Read status data from `0x7036` frames. WiFi-module firmware 2.1.0 (`WIFI01R13A04_OCPU_QTH_MCU_2.1.0`) moved the status payload out of `0x0014`/`0x0012` and into `0x7036` frames, which the decoder was discarding — leaving the device stuck in "no data fields in the reply". The body is the same AES-CBC-wrapped TTLV, so it now decodes through the normal report path.
+
 ## [0.11.1] - 2026-12-04
 
 ### Changed

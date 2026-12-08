@@ -37,6 +37,10 @@ CMD_RANDOM_REQ = 0x7032
 CMD_RANDOM_RESP = 0x7033
 CMD_LOGIN_REQ = 0x7034
 CMD_LOGIN_RESP = 0x7035
+# WiFi-module firmware 2.1.0 (WIFI01R13A04_OCPU_QTH_MCU_2.1.0) returns the
+# status payload in 0x7036 frames instead of 0x0014/0x0012. The body is the
+# same AES-CBC-wrapped TTLV, so it decodes through the normal report path.
+CMD_REPORT_ALT = 0x7036
 
 T_BOOL_FALSE = 0
 T_BOOL_TRUE = 1

@@ -31,7 +31,7 @@ FAST_REPORT_EVERY = 15.0  # the app re-sends every 15-20 s
 # How long values pushed by the station stay valid when a read gets no reply.
 PUSH_GRACE = 600.0
 LINK_CLOSED = -1  # sentinel frame command queued when the link drops
-DATA_CMDS = {ttlv.CMD_ACK, ttlv.CMD_REPORT}
+DATA_CMDS = {ttlv.CMD_ACK, ttlv.CMD_REPORT, ttlv.CMD_REPORT_ALT}
 
 
 class LocalSession(Transport):
@@ -156,8 +156,10 @@ class LocalSession(Transport):
         """Decode data from status replies.
 
         Most models answer a read with 0x0014 reports; some (BLE on several
-        models, F5000LFP) put the data in the 0x0012 reply itself. Payloads are
-        normally AES-CBC; fall back to plain TTLV when decryption fails.
+        models, F5000LFP) put the data in the 0x0012 reply itself. WiFi-module
+        firmware 2.1.0 moved the payload into 0x7036 frames. All three carry the
+        same AES-CBC-wrapped TTLV, so they decode the same way; fall back to
+        plain TTLV when decryption fails.
         """
         fields: list[ttlv.Field] = []
         for frame in frames:
