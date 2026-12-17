@@ -599,6 +599,7 @@ class PecronDataUpdateCoordinator(DataUpdateCoordinator):
         link.values = {**(link.values or {}), **values}
         link.values_time = time.monotonic()
         link.active = TRANSPORT_CLOUD
+        link.complete_time = link.values_time
         link.stale_polls = 0
         link.health[TRANSPORT_CLOUD].success(time.monotonic())
         snap = link.snapshot()
