@@ -48,6 +48,7 @@ from .const import (
     LINK_PROBE_BACKOFF_START,
     PRIORITY_KEYS,
     STALE_POLL_LIMIT,
+    STALE_VALUES_TIMEOUT,
 )
 from .transport import (
     ALL_TRANSPORTS,
@@ -156,6 +157,7 @@ class DeviceLink:
         self.health = {t.name: LinkHealth(t.name) for t in transports}
         self.active: str | None = None
         self.values: dict[str, Any] | None = None
+        self.values_time = 0.0  # monotonic time of the newest values
         self.stale_polls = 0
         # Last values each transport delivered (for diagnostics / coverage).
         self.by_transport: dict[str, dict[str, Any]] = {}
@@ -192,6 +194,7 @@ class DeviceLink:
             # Links report different subsets (BLE omits some settings the
             # cloud has); keep the last known value of every property.
             self.values = {**(self.values or {}), **values}
+            self.values_time = time.monotonic()
             self.stale_polls = 0
             if transport.name != TRANSPORT_CLOUD:
                 await self._fill_from_cloud(values)
@@ -273,7 +276,12 @@ class DeviceLink:
         raise TransportError("; ".join(errors) or "no usable transport")
 
     def snapshot(self) -> dict[str, Any] | None:
-        if self.values is None or self.stale_polls > STALE_POLL_LIMIT:
+        # Hold the last good values through a transient outage; only blank once
+        # the newest data has aged past the timeout. stale_polls is kept for
+        # diagnostics but no longer blanks on its own.
+        if self.values is None:
+            return None
+        if self.stale_polls and time.monotonic() - self.values_time > STALE_VALUES_TIMEOUT:
             return None
         props = DeviceProperties.from_api(to_tsl_info(self.values, self.tsl_map))
         return {
@@ -569,12 +577,14 @@ class PecronDataUpdateCoordinator(DataUpdateCoordinator):
             if not gaps or link.values is None:
                 return
             link.values = {**link.values, **gaps}
+            link.values_time = time.monotonic()
             snap = link.snapshot()
             if snap is not None:
                 self.data = {**(self.data or {}), device_key: snap}
                 self.async_update_listeners()
             return
         link.values = {**(link.values or {}), **values}
+        link.values_time = time.monotonic()
         link.active = TRANSPORT_CLOUD
         link.stale_polls = 0
         link.health[TRANSPORT_CLOUD].success(time.monotonic())

@@ -61,6 +61,11 @@ LINK_FAIL_LIMIT: Final = 3
 LINK_PROBE_BACKOFF_START: Final = 60
 LINK_PROBE_BACKOFF_MAX: Final = 900
 STALE_POLL_LIMIT: Final = 3
+# Keep the last good values available through transient link outages (e.g. a
+# BLE reconnect, which can take a minute or two). Entities only go unavailable
+# once the newest data is older than this, regardless of how many polls failed
+# in between. Count-based blanking alone was too twitchy at a 5 s poll.
+STALE_VALUES_TIMEOUT: Final = 600.0
 
 # Cloud MQTT push stream (pecron-monitor's fast path)
 CONF_PUSH_STREAM: Final = "push_stream"
