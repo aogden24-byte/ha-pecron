@@ -226,9 +226,10 @@ class LocalSession(Transport):
                 # clears the session IV; keep this session's IV for decoding.
                 iv = self._iv
                 assert iv is not None
-                # The station streams nothing to a bare read until reporting is
-                # enabled (property 100). Over the gateway the ESP sent this;
-                # talking to the station directly we must send it ourselves.
+                # The F5000 sends nothing to a bare read; ask it to report
+                # (property 100). Kept on one long-lived session -- the firmware
+                # binds its full-report stream to a single connection, so
+                # reconnect-churn demotes it to on-change SOC-only stubs.
                 await self._request_fast_reports(iv)
                 frames = await self._collect_reply()
                 fields = self._decode_reports(frames, iv)
