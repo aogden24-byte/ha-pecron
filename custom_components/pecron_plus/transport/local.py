@@ -30,12 +30,6 @@ FAST_REPORT_VALUE = 3  # LAN + Wi-Fi, as the Pecron app sends
 FAST_REPORT_EVERY = 15.0  # the app re-sends every 15-20 s
 # How long values pushed by the station stay valid when a read gets no reply.
 PUSH_GRACE = 600.0
-# The station's own SOC register occasionally reads 0 for a single frame while
-# the BMS percentage and voltage in the same frame stay put. A real pack cannot
-# step down this far between back-to-back reports, so such a drop is rejected --
-# unless enough time has passed that the change could be real (a long outage).
-IMPLAUSIBLE_SOC_DROP = 20  # percentage points
-IMPLAUSIBLE_SOC_WINDOW = 120.0  # seconds since the last good read
 LINK_CLOSED = -1  # sentinel frame command queued when the link drops
 DATA_CMDS = {ttlv.CMD_ACK, ttlv.CMD_REPORT, ttlv.CMD_REPORT_ALT}
 
@@ -280,22 +274,20 @@ class LocalSession(Transport):
             _LOGGER.debug("%s: decoded values %s", self.name, values)
             if not values:
                 raise TransportError("reply contained no known properties")
-            now = asyncio.get_running_loop().time()
-            soc = values.get("battery_percentage")
-            last_soc = self._values.get("battery_percentage")
-            recent = self._last_data and now - self._last_data < IMPLAUSIBLE_SOC_WINDOW
-            if (
-                soc is not None
-                and last_soc is not None
-                and recent
-                and last_soc - soc > IMPLAUSIBLE_SOC_DROP
-            ):
-                _LOGGER.warning(
-                    "%s: ignoring implausible SOC %s%% -> %s%% (held last good value)",
-                    self.name,
-                    last_soc,
-                    soc,
-                )
+            # The system-aggregate SOC (top-level field 1) flickers to 0, and
+            # the station's on-change keepalive frames carry only that field, so
+            # they drag the sensor to 0. The per-pack BMS SOC is stable, so
+            # prefer it; and never let a lone keepalive (no corroborating
+            # fields) set the SOC on its own.
+            bms = values.get("host_packet_data_jdb")
+            pack_soc = (
+                bms.get("host_packet_electric_percentage")
+                if isinstance(bms, dict)
+                else None
+            )
+            if pack_soc is not None:
+                values["battery_percentage"] = pack_soc
+            elif set(values) <= {"battery_percentage", "remain_time"}:
                 values = {
                     k: v
                     for k, v in values.items()
@@ -303,7 +295,7 @@ class LocalSession(Transport):
                 }
             # Replies and pushed reports can be partial; keep the full picture.
             self._values = {**self._values, **values}
-            self._last_data = now
+            self._last_data = asyncio.get_running_loop().time()
             return dict(self._values)
 
     async def write(self, code: str, value: Any) -> None:
