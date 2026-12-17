@@ -67,6 +67,11 @@ _LOGGER = logging.getLogger(__name__)
 # How often Wi-Fi is read for settings while Bluetooth carries live data.
 SETTINGS_REFRESH = 300.0
 READ_TIMEOUT = {TRANSPORT_BLE: 50.0, TRANSPORT_TCP: 50.0, TRANSPORT_CLOUD: 30.0}
+# Hold the last good values through brief stub-only/partial stretches (and the
+# link cycling that recovers them), but if no complete frame arrives from any
+# transport for this long, mark the device unavailable rather than mask a
+# frozen station with a stale snapshot.
+COMPLETE_STALE_TIMEOUT = 180.0
 
 
 def configured_priorities(entry: ConfigEntry) -> list[str]:
@@ -158,6 +163,7 @@ class DeviceLink:
         self.active: str | None = None
         self.values: dict[str, Any] | None = None
         self.values_time = 0.0  # monotonic time of the newest values
+        self.complete_time = 0.0  # monotonic time of the newest complete frame
         self.stale_polls = 0
         # Last values each transport delivered (for diagnostics / coverage).
         self.by_transport: dict[str, dict[str, Any]] = {}
@@ -195,6 +201,8 @@ class DeviceLink:
             # cloud has); keep the last known value of every property.
             self.values = {**(self.values or {}), **values}
             self.values_time = time.monotonic()
+            if getattr(transport, "last_read_complete", True):
+                self.complete_time = self.values_time
             self.stale_polls = 0
             if transport.name != TRANSPORT_CLOUD:
                 await self._fill_from_cloud(values)
@@ -280,6 +288,11 @@ class DeviceLink:
         # the newest data has aged past the timeout. stale_polls is kept for
         # diagnostics but no longer blanks on its own.
         if self.values is None:
+            return None
+        # Hold through brief stub-only/partial stretches, but if no complete
+        # frame has arrived for a few minutes, go unavailable rather than serve
+        # a frozen snapshot of a wedged station.
+        if self.complete_time and time.monotonic() - self.complete_time > COMPLETE_STALE_TIMEOUT:
             return None
         if self.stale_polls and time.monotonic() - self.values_time > STALE_VALUES_TIMEOUT:
             return None
@@ -633,6 +646,7 @@ class _DiscoveringTcp(Transport):
         self.device_key = device_key
         self.auth_key = auth_key
         self.tsl_map = tsl_map
+        self.last_read_complete = True
         self._inner = _make_tcp_base()(host, device_key, auth_key, tsl_map) if host else None
         self._next_scan = 0.0
         self._scan: asyncio.Task | None = None
@@ -674,7 +688,9 @@ class _DiscoveringTcp(Transport):
     async def read(self) -> dict[str, Any]:
         await self._resolve()
         assert self._inner is not None
-        return await self._inner.read()
+        values = await self._inner.read()
+        self.last_read_complete = self._inner.last_read_complete
+        return values
 
     async def write(self, code: str, value: Any) -> None:
         await self._resolve()

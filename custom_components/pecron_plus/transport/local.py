@@ -30,12 +30,22 @@ FAST_REPORT_VALUE = 3  # LAN + Wi-Fi, as the Pecron app sends
 FAST_REPORT_EVERY = 15.0  # the app re-sends every 15-20 s
 # How long values pushed by the station stay valid when a read gets no reply.
 PUSH_GRACE = 600.0
+# The TCP firmware streams full frames only for a window after a fresh
+# handshake, then demotes to on-change SOC-only stubs. Cycle the link when a
+# stub-only read reveals the demote -- but no more often than this -- to
+# re-enter the full-report window without the connect-churn that wedges the
+# comms module.
+LOCAL_RECYCLE_COOLDOWN = 15.0
 LINK_CLOSED = -1  # sentinel frame command queued when the link drops
 DATA_CMDS = {ttlv.CMD_ACK, ttlv.CMD_REPORT, ttlv.CMD_REPORT_ALT}
 
 
 class LocalSession(Transport):
     """Handshake, encryption and read/write logic over an abstract byte link."""
+
+    # TCP sets this: cycle the session when the station demotes a long-lived
+    # connection to stub-only reports, to pull it back into full reporting.
+    cycle_on_stub = False
 
     def __init__(self, device_key: str, auth_key_b64: str, tsl: TslMap) -> None:
         self.device_key = device_key
@@ -49,6 +59,8 @@ class LocalSession(Transport):
         self._login_reply = ""
         self._values: dict[str, Any] = {}
         self._last_data = 0.0
+        self._last_recycle = 0.0  # last forced reconnect after a stub-only read
+        self.last_read_complete = True  # did the last read carry full telemetry
         self._fast_sent = 0.0
         self._ignored: list[str] = []  # frames seen but not used, for diagnostics
 
@@ -236,6 +248,7 @@ class LocalSession(Transport):
                 loop = asyncio.get_running_loop()
                 if not fields and self._values and loop.time() - self._last_data < PUSH_GRACE:
                     # Station ignores this read but recently pushed data.
+                    self.last_read_complete = False
                     _LOGGER.debug(
                         "%s: no reply; using values pushed %.0f s ago",
                         self.name,
@@ -296,7 +309,20 @@ class LocalSession(Transport):
                 }
             # Replies and pushed reports can be partial; keep the full picture.
             self._values = {**self._values, **values}
-            self._last_data = asyncio.get_running_loop().time()
+            now = asyncio.get_running_loop().time()
+            self._last_data = now
+            if self.cycle_on_stub:
+                # A full frame carries the BMS struct; a lone keepalive does not.
+                self.last_read_complete = "host_packet_data_jdb" in values
+                if not self.last_read_complete and now - self._last_recycle > LOCAL_RECYCLE_COOLDOWN:
+                    # Demoted to stub-only -- drop the session so the next read
+                    # reconnects fresh and re-enters the full-report window. How
+                    # long a stub-only stretch may persist before the device is
+                    # marked unavailable is the coordinator's call, not ours.
+                    self._last_recycle = now
+                    _LOGGER.debug("%s: stub-only read; cycling the link", self.name)
+                    await self._close_link()
+                    self._iv = None
             return dict(self._values)
 
     async def write(self, code: str, value: Any) -> None:

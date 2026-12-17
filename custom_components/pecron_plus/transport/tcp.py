@@ -22,6 +22,7 @@ class TcpTransport(LocalSession):
     """Encrypted TTLV over TCP. The firmware usually closes the socket after each reply."""
 
     name = TRANSPORT_TCP
+    cycle_on_stub = True
 
     def __init__(self, host: str, device_key: str, auth_key_b64: str, tsl: TslMap) -> None:
         super().__init__(device_key, auth_key_b64, tsl)
