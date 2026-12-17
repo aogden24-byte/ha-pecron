@@ -30,6 +30,12 @@ FAST_REPORT_VALUE = 3  # LAN + Wi-Fi, as the Pecron app sends
 FAST_REPORT_EVERY = 15.0  # the app re-sends every 15-20 s
 # How long values pushed by the station stay valid when a read gets no reply.
 PUSH_GRACE = 600.0
+# The station's own SOC register occasionally reads 0 for a single frame while
+# the BMS percentage and voltage in the same frame stay put. A real pack cannot
+# step down this far between back-to-back reports, so such a drop is rejected --
+# unless enough time has passed that the change could be real (a long outage).
+IMPLAUSIBLE_SOC_DROP = 20  # percentage points
+IMPLAUSIBLE_SOC_WINDOW = 120.0  # seconds since the last good read
 LINK_CLOSED = -1  # sentinel frame command queued when the link drops
 DATA_CMDS = {ttlv.CMD_ACK, ttlv.CMD_REPORT, ttlv.CMD_REPORT_ALT}
 
@@ -226,6 +232,10 @@ class LocalSession(Transport):
                 # clears the session IV; keep this session's IV for decoding.
                 iv = self._iv
                 assert iv is not None
+                # The station streams nothing to a bare read until reporting is
+                # enabled (property 100). Over the gateway the ESP sent this;
+                # talking to the station directly we must send it ourselves.
+                await self._request_fast_reports(iv)
                 frames = await self._collect_reply()
                 fields = self._decode_reports(frames, iv)
                 loop = asyncio.get_running_loop()
@@ -248,6 +258,7 @@ class LocalSession(Transport):
                     await self._ensure_session()
                     iv = self._iv
                     assert iv is not None
+                    await self._request_fast_reports(iv)
                     retry = await self._collect_reply()
                     frames += retry
                     fields = self._decode_reports(retry, iv)
@@ -269,9 +280,30 @@ class LocalSession(Transport):
             _LOGGER.debug("%s: decoded values %s", self.name, values)
             if not values:
                 raise TransportError("reply contained no known properties")
+            now = asyncio.get_running_loop().time()
+            soc = values.get("battery_percentage")
+            last_soc = self._values.get("battery_percentage")
+            recent = self._last_data and now - self._last_data < IMPLAUSIBLE_SOC_WINDOW
+            if (
+                soc is not None
+                and last_soc is not None
+                and recent
+                and last_soc - soc > IMPLAUSIBLE_SOC_DROP
+            ):
+                _LOGGER.warning(
+                    "%s: ignoring implausible SOC %s%% -> %s%% (held last good value)",
+                    self.name,
+                    last_soc,
+                    soc,
+                )
+                values = {
+                    k: v
+                    for k, v in values.items()
+                    if k not in ("battery_percentage", "remain_time")
+                }
             # Replies and pushed reports can be partial; keep the full picture.
             self._values = {**self._values, **values}
-            self._last_data = asyncio.get_running_loop().time()
+            self._last_data = now
             return dict(self._values)
 
     async def write(self, code: str, value: Any) -> None:
