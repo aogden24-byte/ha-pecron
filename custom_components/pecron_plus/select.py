@@ -12,6 +12,7 @@ from homeassistant.components import persistent_notification
 from homeassistant.components.select import SelectEntity, SelectEntityDescription
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.restore_state import RestoreEntity
 from homeassistant.helpers.update_coordinator import (
     CoordinatorEntity,
     DataUpdateCoordinator,
@@ -31,6 +32,10 @@ class PecronSelectDescription(SelectEntityDescription):
     api_method: str | None = None
     property_code: str | None = None  # TSL code written through the active transport
     option_map: dict[str, str] = field(default_factory=dict)
+    # Some settings are honoured by the station but never echoed back (it keeps
+    # reporting 0), so the commanded value is authoritative: hold it and persist
+    # it across restarts rather than reverting to the device readback.
+    optimistic: bool = False
 
 
 # TSL code -> (HA property key, select description defaults)
@@ -40,6 +45,7 @@ _TSL_SELECT_DEFS = {
         "name": "AC Charge Speed",
         "api_method": "set_ac_charge_speed",
         "icon": "mdi:battery-charging",
+        "optimistic": True,
     },
 }
 
@@ -82,6 +88,7 @@ def _build_select_from_tsl(tsl_prop) -> tuple[PecronSelectDescription, dict[str,
         icon=defn["icon"],
         options=options,
         option_map=option_map,
+        optimistic=defn.get("optimistic", False),
     ), value_to_label
 
 
@@ -98,6 +105,7 @@ def _build_fallback_selects() -> list[tuple[PecronSelectDescription, dict[str, s
             icon=defn["icon"],
             options=fb["options"],
             option_map=fb["option_map"],
+            optimistic=defn.get("optimistic", False),
         )
         result.append((desc, fb["value_to_label"]))
     return result
@@ -202,7 +210,7 @@ async def async_setup_entry(
     setup_tracker(coordinator, entry, "select", async_add_entities)
 
 
-class PecronSelect(CoordinatorEntity, SelectEntity):
+class PecronSelect(CoordinatorEntity, RestoreEntity, SelectEntity):
     """Representation of a Pecron select entity."""
 
     entity_description: PecronSelectDescription
@@ -226,6 +234,15 @@ class PecronSelect(CoordinatorEntity, SelectEntity):
 
         self._attr_unique_id = f"{DOMAIN}_{device_key}_{entity_description.key}"
         self._attr_name = f"{device.device_name} {entity_description.name}"
+
+    async def async_added_to_hass(self) -> None:
+        """Restore the last commanded value for a control the device never echoes."""
+        await super().async_added_to_hass()
+        if not self.entity_description.optimistic:
+            return
+        last = await self.async_get_last_state()
+        if last is not None and last.state in (self.options or []):
+            self._attr_current_option = last.state
 
     @property
     def device_info(self) -> dict[str, Any]:
@@ -303,6 +320,12 @@ class PecronSelect(CoordinatorEntity, SelectEntity):
     @callback
     def _handle_coordinator_update(self) -> None:
         """Handle updated data from the coordinator."""
+        if self.entity_description.optimistic:
+            # The station honours this setting but never echoes it back (it keeps
+            # reporting 0), so the commanded value is authoritative: hold it and
+            # never fall back to the device readback.
+            self.async_write_ha_state()
+            return
         if self._last_change_time is None or (time.time() - self._last_change_time) >= 20:
             self._attr_current_option = None
         else:
