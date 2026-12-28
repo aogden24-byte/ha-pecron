@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.12.0] - 2026-12-28
+
+### Fixed
+- Battery SOC now comes from the per-pack BMS value (`host_packet_electric_percentage`) rather than the station's system-aggregate field, which intermittently flickers to `0` — and is echoed by lone keepalive frames — while voltage holds steady. The SOC sensor no longer jumps to 0% on a full pack.
+- The direct Wi-Fi (TCP) path enables high-frequency reporting (property 100) on its session, so a station reached over Wi-Fi without the ESP gateway returns data instead of sitting in `setup_retry`.
+
+### Added
+- Stub-only resilience: the Wi-Fi link holds the last complete reading through brief demotes and cycles its session to re-enter full reporting, but if no complete frame arrives from any transport for a few minutes the device is marked unavailable instead of serving a frozen snapshot.
+- Last-good values are held through a transient outage instead of blanking on a short reconnect.
+
 ## [0.11.2] - 2026-12-08
 
 ### Fixed
